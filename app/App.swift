@@ -6,7 +6,7 @@
 import AppKit
 import SwiftUI
 
-let VERSION = 2
+let VERSION = 3
 let APP_NAME = "Audio Plugin Host (Mantra)"
 
 @main
@@ -33,14 +33,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = HostModel()
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 720),
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 780),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                          backing: .buffered, defer: false)
         w.title = APP_NAME
         w.titleVisibility = .hidden
         w.titlebarAppearsTransparent = true
         w.isMovableByWindowBackground = true
-        w.minSize = NSSize(width: 820, height: 520)
+        w.minSize = NSSize(width: 1100, height: 640)
         w.contentView = NSHostingView(rootView: HostView(model: model))
         w.delegate = self
         w.center()
@@ -77,10 +77,10 @@ enum Shot {
     static func render(to path: String) -> Bool {
         let m = HostModel()
         m.demo()
-        let view = HostView(model: m).frame(width: 1040, height: 720)
+        let view = HostView(model: m).frame(width: 1240, height: 780)
         let host = NSHostingView(rootView: view)
-        host.frame = NSRect(x: 0, y: 0, width: 1040, height: 720)
-        let w = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: 1040, height: 720), styleMask: [.borderless],
+        host.frame = NSRect(x: 0, y: 0, width: 1240, height: 780)
+        let w = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: 1240, height: 780), styleMask: [.borderless],
                          backing: .buffered, defer: false)
         w.titleVisibility = .hidden
         w.contentView = host

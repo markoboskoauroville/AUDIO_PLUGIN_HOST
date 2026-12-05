@@ -421,7 +421,7 @@ struct Star6: Shape {
         var p = Path()
         let c = CGPoint(x: r.midX, y: r.midY), R = min(r.width, r.height) / 2
         for k in 0..<2 {
-            let a0 = Double(k) * .pi / 3 - .pi / 2 + (k == 1 ? .pi / 3 : 0)
+            let a0 = -Double.pi / 2 + Double(k) * .pi / 3      // up triangle, then the down one (60° turned)
             for j in 0..<3 {
                 let a = a0 + Double(j) * 2 * .pi / 3
                 let pt = CGPoint(x: c.x + R * CGFloat(cos(a)), y: c.y + R * CGFloat(sin(a)))

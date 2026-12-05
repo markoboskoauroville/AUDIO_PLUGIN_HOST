@@ -182,7 +182,14 @@ final class HostModel: ObservableObject {
     }
 
     static func describe(_ type: String, _ e: [String: Any]) -> String {
-        func s(_ k: String) -> String { e[k].map { "\($0)" } ?? "" }
+        func s(_ k: String) -> String {
+            guard let v = e[k], !(v is NSNull) else { return "?" }
+            if let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() {
+                let d = n.doubleValue
+                return d == d.rounded() && abs(d) < 1e9 ? String(Int(d)) : String(format: "%.2f", d)
+            }
+            return "\(v)"
+        }
         switch type {
         case "plugin.opened": return "opened \(s("name")) in slot \(s("id")) (\(s("param_count")) parameters, \(s("seconds")) s)"
         case "plugin.closed": return "closed \(s("name")) (slot \(s("id")))"
@@ -191,7 +198,7 @@ final class HostModel: ObservableObject {
         case "param.changed": return "\(s("plugin")) · \(s("param")): \(s("old")) → \(s("value")) (\(s("text")))"
         case "param.refused": return "\(s("plugin")) refused \(s("errors"))"
         case "job.started": return "processing \((s("input") as NSString).lastPathComponent), \(s("seconds")) s through \((e["chain"] as? [String] ?? []).joined(separator: " → "))"
-        case "job.finished": return "done \((s("output") as NSString).lastPathComponent): \(s("seconds")) s in \(s("elapsed_s")) s (\(s("realtime_x"))× realtime), \(s("lufs")) LUFS, TP \(s("true_peak_dbtp")) dBTP"
+        case "job.finished": return "done \((s("output") as NSString).lastPathComponent): \(s("seconds")) s in \(s("elapsed_s")) s (\(s("realtime_x"))× realtime)" + (e["lufs"] is NSNumber ? ", \(s("lufs")) LUFS, TP \(s("true_peak_dbtp")) dBTP" : "")
         case "job.guard": return "peak guard lowered the file \(s("gain_db")) dB (no clipping)"
         case "job.failed": return "failed: \(s("error"))"
         case "analyse.finished": return "analysed \((s("path") as NSString).lastPathComponent): \(s("lufs")) LUFS, TP \(s("true_peak_dbtp")) dBTP, LRA \(s("lra"))"

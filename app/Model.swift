@@ -21,6 +21,7 @@ struct Slot: Identifiable {
     let sources: [String: String]
     let editorOpen: Bool
     let latency: Int
+    var passthrough: Bool = false        // settings changed, sound unchanged: not activated / activated after load
 }
 
 struct ParamRow: Identifiable {
@@ -164,7 +165,7 @@ final class HostModel: ObservableObject {
                  paramCount: s["param_count"] as? Int ?? 0,
                  changed: (s["changed"] as? [String: Any] ?? [:]).mapValues { HostModel.str($0) },
                  sources: s["sources"] as? [String: String] ?? [:], editorOpen: s["editor_open"] as? Bool ?? false,
-                 latency: s["latency_samples"] as? Int ?? 0)
+                 latency: s["latency_samples"] as? Int ?? 0, passthrough: s["passthrough"] as? Bool ?? false)
         }
         await MainActor.run { self.chain = slots }
         if let sel = await MainActor.run(body: { self.selected }) {
@@ -283,6 +284,7 @@ final class HostModel: ObservableObject {
             let by = (e["source"] as? String) == "manual" ? " by hand" : ""
             return "\(s("plugin")) · \(s("param")): \(s("old")) → \(s("value")) (\(s("text")))\(by)"
         case "param.refused": return "\(s("plugin")) refused \(s("errors"))"
+        case "plugin.passthrough": return "\(s("name")) passes through unchanged: not activated, or activated after the host loaded it (aphost restart)"
         case "editor.opened": return "window of \(s("name")) opened (slot \(s("id")))"
         case "editor.closed": return "window of \(s("name")) closed: \(s("changed")) changed by hand"
         case "job.started": return "processing \((s("input") as NSString).lastPathComponent), \(s("seconds")) s through \((e["chain"] as? [String] ?? []).joined(separator: " → "))"
@@ -305,6 +307,16 @@ final class HostModel: ObservableObject {
     func toggleBypass(_ s: Slot) { post("/bypass", ["id": s.id, "on": !s.bypass]) }
     func editor(_ s: Slot) { post(s.editorOpen ? "/editor/close" : "/editor", ["id": s.id]) }
     func probe(_ p: PluginRow) { post("/probe", ["path": p.path]) }
+    /// a fresh host process with the same chain (a plugin activated after the host loaded it needs one)
+    func restartHost() {
+        Task.detached {
+            let py = HostModel.root + "/.venv/bin/python"
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: py)
+            p.arguments = ["-I", "-c", "import sys; sys.path.insert(0, '\(HostModel.root)/host'); from aphost_client import Host; Host().restart()"]
+            try? p.run(); p.waitUntilExit()
+        }
+    }
     func select(_ s: Slot) {
         selected = (selected == s.id) ? nil : s.id
         if let id = selected { Task { await refreshParams(id) } } else { params = [] }
@@ -332,7 +344,7 @@ final class HostModel: ObservableObject {
         presets = ["Svemir voice"]
         chain = [Slot(id: 1, name: "RX 11 Voice De-noise", bypass: false, paramCount: 14, changed: ["reduction": "8"], sources: ["reduction": "api"], editorOpen: false, latency: 1024),
                  Slot(id: 2, name: "Gullfoss Master", bypass: false, paramCount: 10, changed: ["recover": "20", "tame": "20", "brighten": "-20"], sources: ["recover": "api", "tame": "manual"], editorOpen: true, latency: 0),
-                 Slot(id: 3, name: "Pro-C 2", bypass: true, paramCount: 51, changed: [:], sources: [:], editorOpen: false, latency: 0),
+                 Slot(id: 3, name: "ALFA EQ", bypass: false, paramCount: 427, changed: ["out_trim_db": "-6"], sources: ["out_trim_db": "api"], editorOpen: false, latency: 0, passthrough: true),
                  Slot(id: 4, name: "Pro-L 2", bypass: false, paramCount: 37, changed: ["true_peak_limiting": "True"], sources: ["true_peak_limiting": "api", "gain": "api"], editorOpen: false, latency: 3330)]
         selected = 2
         paramsOf = "Gullfoss Master"

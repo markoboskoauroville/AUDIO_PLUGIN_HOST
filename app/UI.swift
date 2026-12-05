@@ -201,8 +201,14 @@ struct HostView: View {
                     Text(s.name).font(ui(13, .bold)).foregroundColor(s.bypass ? PW.cyanDim : PW.cyan).strikethrough(s.bypass)
                     Text("\(s.changed.count) set" + (manual > 0 ? " · \(manual) by hand" : "") + (s.latency > 0 ? " · \(String(format: "%.1f", Double(s.latency) / 48)) ms" : ""))
                         .font(ui(9)).foregroundColor(PW.dim)
+                    if s.passthrough {
+                        Text("PASSES THROUGH UNCHANGED").font(ui(8, .bold)).foregroundColor(.black)
+                            .padding(.horizontal, 5).padding(.vertical, 1).background(PW.amber).cornerRadius(2)
+                            .help("its settings change nothing: not activated, or activated after the host loaded it. Click to restart the host.")
+                            .onTapGesture { model.restartHost() }
+                    }
                 }
-                .frame(maxWidth: .infinity).frame(height: 34)
+                .frame(maxWidth: .infinity).frame(minHeight: 34)
             }.buttonStyle(.plain)
         }
         .background(sel ? PW.slot.opacity(0.6) : PW.slot)

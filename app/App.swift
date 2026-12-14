@@ -6,7 +6,7 @@
 import AppKit
 import SwiftUI
 
-let VERSION = 5
+let VERSION = 6
 let APP_NAME = "Audio Plugin Host (Mantra)"
 
 @main
@@ -50,8 +50,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
         enforceOneTitle()
         DispatchQueue.main.async { self.enforceOneTitle() }
+        // v6 (Marko, 14.12.2026): the Lessons window, kit MANTRA_MANIFEST/kits/lessons-window; the cards stay in the private
+        // clone SOURCE_OF_TRUTH_BOOKS_PRIVATE and are read at runtime, never bundled.
+        Lessons.setup(appId: "audio-plugin-host", appName: APP_NAME, supportName: APP_NAME,
+                      theme: LessonsTheme(bg: Color(red: 0.03, green: 0.04, blue: 0.05), panel: PW.panel, line: PW.rackEdge,
+                                          text: PW.text, dim: PW.dim, accent: PW.cyan, done: PW.green, warn: PW.amber))
+        installMenu()
         model.start()
         Updater.checkAtStart()
+    }
+
+    /// v6: the menu bar: Lessons ⌘L and Quit ⌘Q
+    func installMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem(); main.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(Lessons.menuItem())
+        appMenu.addItem(NSMenuItem.separator())
+        appMenu.addItem(withTitle: "Quit \(APP_NAME)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+        NSApp.mainMenu = main
     }
 
     /// one title only (MANTRA_MANIFEST modules/one-title-only.md): the system title is never drawn

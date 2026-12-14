@@ -231,7 +231,18 @@ struct HostView: View {
     // ================= what automation adds
     var automation: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Color.clear.frame(height: 20)
+            HStack {                                      // v6: the Lessons window (kit lessons-window)
+                Spacer()
+                Button(action: { Lessons.open() }) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "book.closed").font(ui(10, .semibold))
+                        Text("LESSONS").font(mono(10, .bold))
+                    }
+                    .foregroundColor(PW.cyan).padding(.horizontal, 8).frame(height: 20)
+                    .background(PW.button).cornerRadius(3).overlay(RoundedRectangle(cornerRadius: 3).stroke(PW.buttonEdge))
+                }.buttonStyle(.plain).help("Lessons: one page at a time, concepts from the books, read aloud on request (⌘L)")
+            }
+            .frame(height: 20)
             processing
             abPanel
             paramTable

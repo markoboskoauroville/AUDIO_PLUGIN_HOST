@@ -8,30 +8,30 @@
 // Everything is drawn here; no artwork is taken from PatchWork.
 import SwiftUI
 
-enum PW {   // the PatchWork-like layout, v14 in the audio palette Plates (Lessons kit; audio-design-language.md, ROLE MODEL)
+enum PW {   // the PatchWork-like layout, v15: in the SKIN in force (Look.swift over kits/audio-skins; PLATES the default)
     // Marko, 14.12.2026: "Anything audio is skipping my rule about orange and black background things." and, of LiquidSonics
     // Lustrous Plates Surround, "forget the blue this is a role model". v10-v12 were warm (orange on black), v13 Illusion blue.
-    static let toolbar = LinearGradient(colors: [Plates.section, Warm.hex(0x1f2123)], startPoint: .top, endPoint: .bottom)
-    static let button = Plates.raised
-    static let buttonEdge = Plates.line
-    static let cyan = Plates.accent            // the name stays (every call site): the accent, pink-red
-    static let cyanDim = Plates.accentDim      // a bypassed slot's name, the flow caps
-    static let second = Plates.second        // the second accent: selected slot, open editor, MANUAL values
-    static let body = Plates.panelGradient
-    static let rack = Plates.well
-    static let rackEdge = Plates.line
-    static let slot = Plates.panel
-    static let slotHead = Plates.section
-    static let empty = Warm.hex(0x18191c)
-    static let display = Plates.well
-    static let status = Plates.section
-    static let text = Plates.text
-    static let dim = Plates.muted
-    static let panel = Plates.bg
-    static let card = Plates.panel
-    static let green = Plates.ok
-    static let amber = Plates.amber
-    static let red = Plates.bad
+    static var toolbar: LinearGradient { LinearGradient(colors: [Look.section, Look.panel], startPoint: .top, endPoint: .bottom) }
+    static var button: Color { Look.raised }
+    static var buttonEdge: Color { Look.line }
+    static var cyan: Color { Look.accent }            // the name stays (every call site): the accent, pink-red
+    static var cyanDim: Color { Look.accentDim }      // a bypassed slot's name, the flow caps
+    static var second: Color { Look.second }        // the second accent: selected slot, open editor, MANUAL values
+    static var body: LinearGradient { Look.panelGradient }
+    static var rack: Color { Look.well }
+    static var rackEdge: Color { Look.line }
+    static var slot: Color { Look.panel }
+    static var slotHead: Color { Look.section }
+    static var empty: Color { Look.well.opacity(0.7) }
+    static var display: Color { Look.well }
+    static var status: Color { Look.section }
+    static var text: Color { Look.text }
+    static var dim: Color { Look.muted }
+    static var panel: Color { Look.bg }
+    static var card: Color { Look.panel }
+    static var green: Color { Look.ok }
+    static var amber: Color { Look.amber }
+    static var red: Color { Look.bad }
 }
 
 /// a card: a section shape on the page with a hairline border (LiquidSonics sections)
@@ -51,7 +51,7 @@ struct WarmField: View {
         TextField(placeholder, text: $text)
             .textFieldStyle(.plain).font(ui(11)).focused($focused)
             .padding(.horizontal, 7).frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: 5).fill(Plates.well))
+            .background(RoundedRectangle(cornerRadius: 5).fill(Look.well))
             .overlay(RoundedRectangle(cornerRadius: 5).stroke(focused ? PW.cyan : PW.rackEdge, lineWidth: focused ? 1.5 : 1))
     }
 }
@@ -89,7 +89,7 @@ struct HostView: View {
                 }
             }
         }
-        .background(Plates.bg)
+        .background(Look.bg)
         .foregroundColor(PW.text)
         .tint(PW.cyan)
         .sheet(isPresented: $picking) { picker }
@@ -109,7 +109,7 @@ struct HostView: View {
                 ForEach(Array(["RACK", "AUTOMATION"].enumerated()), id: \.offset) { i, t in
                     Button(action: { pane = i }) {
                         Text(t).font(mono(10, .bold)).tracking(1)
-                            .foregroundColor(pane == i ? Plates.onAccent : PW.dim)
+                            .foregroundColor(pane == i ? Look.onAccent : PW.dim)
                             .padding(.horizontal, 10).frame(height: 22)
                             .background(pane == i ? PW.cyan : Color.clear)
                             .contentShape(Rectangle())
@@ -119,9 +119,10 @@ struct HostView: View {
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(PW.rackEdge))
             Spacer(minLength: 4)
+            TopSkin { on in AppDelegate.setOnTop(on) }            // v15: TOP and SKIN side by side (the standard)
             lessonsButton
         }
-        .padding(.horizontal, 10).frame(height: 32).background(Plates.section)
+        .padding(.horizontal, 10).frame(height: 32).background(Look.section)
     }
 
     var lessonsButton: some View {
@@ -209,7 +210,7 @@ struct HostView: View {
             Spacer(minLength: 0)
             SideMeter(title: "OUT", peak: model.job.peak, rms: model.job.rms)
         }
-        .padding(.horizontal, 8).frame(maxHeight: .infinity).background(ZStack { PW.body; Plates.glow })
+        .padding(.horizontal, 8).frame(maxHeight: .infinity).background(ZStack { PW.body; Look.glow })
     }
 
     var rack: some View {
@@ -285,7 +286,7 @@ struct HostView: View {
                     Text("\(s.changed.count) set" + (manual > 0 ? " · \(manual) by hand" : "") + (s.latency > 0 ? " · \(String(format: "%.1f", Double(s.latency) / 48)) ms" : ""))
                         .font(ui(9)).foregroundColor(PW.dim)
                     if s.passthrough {
-                        Text("PASSES THROUGH UNCHANGED").font(ui(8, .bold)).foregroundColor(Plates.onAccent)
+                        Text("PASSES THROUGH UNCHANGED").font(ui(8, .bold)).foregroundColor(Look.onAccent)
                             .padding(.horizontal, 5).padding(.vertical, 1).background(PW.amber).cornerRadius(2)
                             .help("its settings change nothing: not activated, or activated after the host loaded it. Click to restart the host.")
                             .onTapGesture { model.restartHost() }
@@ -315,7 +316,7 @@ struct HostView: View {
     func automation(lessons: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if lessons {                                  // v6: the Lessons window (kit lessons-window)
-                HStack { Spacer(); lessonsButton }.frame(height: 20)
+                HStack(spacing: 8) { Spacer(); TopSkin { on in AppDelegate.setOnTop(on) }; lessonsButton }.frame(height: 26)
             }
             processing
             abPanel
@@ -431,7 +432,7 @@ struct HostView: View {
         if t.hasPrefix("job") { return PW.amber }
         if t.hasPrefix("param") { return PW.cyan }
         if t.hasPrefix("editor") { return PW.second }
-        if t.hasPrefix("plugin") || t.hasPrefix("preset") { return Plates.accentLight }
+        if t.hasPrefix("plugin") || t.hasPrefix("preset") { return Look.accentLight }
         return PW.dim
     }
 
@@ -482,19 +483,10 @@ struct HostView: View {
 }
 
 // ---------- drawn parts
-struct Knob: View {
+struct Knob: View {        // v15: the skin's knob (kits/audio-skins): arc or LED-dot ring, the skin's cap
     let value: Double          // 0..1
     var body: some View {
-        GeometryReader { g in
-            let r = min(g.size.width, g.size.height) / 2
-            ZStack {
-                Circle().fill(PW.button).overlay(Circle().stroke(Color.black.opacity(0.7)))
-                Circle().trim(from: 0, to: 0.75 * value).rotation(.degrees(135))
-                    .stroke(PW.cyan, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).padding(2)
-                Rectangle().fill(PW.text).frame(width: 2, height: r * 0.55)
-                    .offset(y: -r * 0.3).rotationEffect(.degrees(-135 + 270 * value))
-            }
-        }
+        GeometryReader { g in SkinKnob(frac: value, size: min(g.size.width, g.size.height)) }
     }
 }
 
@@ -538,17 +530,8 @@ struct SideMeter: View {   // the vertical IN / OUT meters of the rack's sides
         }
         .padding(.vertical, 10).frame(width: 40)
     }
-    func bar(_ db: Double) -> some View {
-        GeometryReader { g in
-            let f = max(0, min(1, (db + 60) / 60))
-            ZStack(alignment: .bottom) {
-                Rectangle().fill(Color.black.opacity(0.65))
-                Rectangle().fill(LinearGradient(colors: [Plates.bar, Plates.accent, Plates.accent, Plates.amber, Plates.bad], startPoint: .bottom, endPoint: .top))
-                    .mask(Rectangle().frame(height: g.size.height * f).frame(maxHeight: .infinity, alignment: .bottom))
-                VStack(spacing: 0) { ForEach(0..<20, id: \.self) { _ in Spacer(); Rectangle().fill(Color.black.opacity(0.5)).frame(height: 1) } }
-            }
-        }
-        .frame(width: 8).cornerRadius(1)
+    func bar(_ db: Double) -> some View {      // v15: the skin's meter (kits/audio-skins): fine bars or LED dots
+        SkinMeter(v: Float(max(0, min(1, (db + 60) / 60))), width: 8)
     }
 }
 

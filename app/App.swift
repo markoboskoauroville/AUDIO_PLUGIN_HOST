@@ -6,7 +6,7 @@
 import AppKit
 import SwiftUI
 
-let VERSION = 14
+let VERSION = 15
 let APP_NAME = "Audio Plugin Host (Mantra)"
 
 @main
@@ -31,6 +31,11 @@ struct Main {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var window: NSWindow!
     let model = HostModel()
+    static weak var shared: AppDelegate?
+    var skinObserver: NSObjectProtocol?
+
+    /// v15: TOP (always on top), from the TOP button beside SKIN; remembered in "onTop"
+    static func setOnTop(_ on: Bool) { shared?.window?.level = on ? .floating : .normal }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 780),
@@ -41,8 +46,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         w.titlebarAppearsTransparent = true
         w.isMovableByWindowBackground = true
         w.minSize = NSSize(width: 520, height: 640)          // v10: narrow works (rack | automation take turns below 1000)
-        w.backgroundColor = Plates.nsBg
-        w.contentView = NSHostingView(rootView: HostView(model: model))
+        AppDelegate.shared = self
+        w.backgroundColor = Look.nsBg                        // v15: the SKIN in force (kits/audio-skins)
+        w.level = UserDefaults.standard.bool(forKey: "onTop") ? .floating : .normal
+        w.contentView = NSHostingView(rootView: SkinRoot(content: HostView(model: model)))
+        skinObserver = NotificationCenter.default.addObserver(forName: .skinChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.window?.backgroundColor = Look.nsBg
+            Lessons.setTheme(Look.lessonsTheme())
+        }
         w.delegate = self
         w.center()
         w.setFrameAutosaveName("AudioPluginHostMain")
@@ -54,7 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // v6 (Marko, 14.12.2026): the Lessons window, kit MANTRA_MANIFEST/kits/lessons-window; the cards stay in the private
         // clone SOURCE_OF_TRUTH_BOOKS_PRIVATE and are read at runtime, never bundled.
         Lessons.setup(appId: "audio-plugin-host", appName: APP_NAME, supportName: APP_NAME,
-                      theme: .audio)                      // v14: an audio app (audio-design-language.md)
+                      theme: Look.lessonsTheme())         // v15: an audio app, in the SKIN in force
         installMenu()
         model.start()
         Updater.checkAtStart()

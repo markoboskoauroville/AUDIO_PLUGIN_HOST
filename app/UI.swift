@@ -89,7 +89,7 @@ struct HostView: View {
                 }
             }
         }
-        .background(Look.bg)
+        .background(SkinPage())                // v15: page colour + the soft honeycomb (kits/honeycomb)
         .foregroundColor(PW.text)
         .tint(PW.cyan)
         .sheet(isPresented: $picking) { picker }
@@ -108,7 +108,7 @@ struct HostView: View {
             HStack(spacing: 0) {
                 ForEach(Array(["RACK", "AUTOMATION"].enumerated()), id: \.offset) { i, t in
                     Button(action: { pane = i }) {
-                        Text(t).font(mono(10, .bold)).tracking(1)
+                        Text(t).font(mono(10, .bold)).tracking(0.5)
                             .foregroundColor(pane == i ? Look.onAccent : PW.dim)
                             .padding(.horizontal, 10).frame(height: 22)
                             .background(pane == i ? PW.cyan : Color.clear)
@@ -210,7 +210,7 @@ struct HostView: View {
             Spacer(minLength: 0)
             SideMeter(title: "OUT", peak: model.job.peak, rms: model.job.rms)
         }
-        .padding(.horizontal, 8).frame(maxHeight: .infinity).background(ZStack { PW.body; Look.glow })
+        .padding(.horizontal, 8).frame(maxHeight: .infinity).background(SkinPanelBack())
     }
 
     var rack: some View {
@@ -331,7 +331,7 @@ struct HostView: View {
             }
             if tab == 0 { eventLog } else { pluginList }
         }
-        .padding(10).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(PW.panel)
+        .padding(10).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(SkinPage())
     }
 
     var processing: some View {
@@ -478,7 +478,7 @@ struct HostView: View {
                 }
             }
         }
-        .padding(14).frame(width: 560, height: 480).background(PW.panel).foregroundColor(PW.text).tint(PW.cyan)
+        .padding(14).frame(width: 560, height: 480).background(SkinPage()).foregroundColor(PW.text).tint(PW.cyan)
     }
 }
 

@@ -6,7 +6,7 @@
 import AppKit
 import SwiftUI
 
-let VERSION = 11
+let VERSION = 12
 let APP_NAME = "Audio Plugin Host (Mantra)"
 
 @main

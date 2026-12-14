@@ -147,7 +147,7 @@ struct HostView: View {
             VStack(spacing: 1) {
                 Text("Speed").font(ui(9)).foregroundColor(PW.dim)
                 Knob(value: min(1, model.job.realtime / 50)).frame(width: 26, height: 26)
-                Text(model.job.realtime > 0 ? String(format: "%.1f×", model.job.realtime) : "—").font(ui(9)).foregroundColor(PW.dim)
+                Text(model.job.realtime > 0 ? String(format: "%.1f×", model.job.realtime) : "—").font(mono(9, .semibold)).foregroundColor(PW.cyan)   // the value under the knob in the accent (audio-design-language.md)
             }
             .help("processing power: how many times faster than realtime the last job ran")
             iconGrid
@@ -534,7 +534,7 @@ struct SideMeter: View {   // the vertical IN / OUT meters of the rack's sides
             Knob(value: 0.5).frame(width: 22, height: 22).help("level 0 dB (the host never changes gain here)")
             HStack(spacing: 3) { bar(peak); bar(rms) }
             Text(title).font(ui(9, .bold)).foregroundColor(PW.cyan)
-            Text(peak > -119 ? String(format: "%.0f", peak) : "-∞").font(mono(9)).foregroundColor(PW.dim)
+            Text(peak > -119 ? String(format: "%.0f", peak) : "-∞").font(mono(9, .semibold)).foregroundColor(PW.cyan)
         }
         .padding(.vertical, 10).frame(width: 40)
     }

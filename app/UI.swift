@@ -1,32 +1,59 @@
 // The window, laid out like Blue Cat's PatchWork (Marko, 5.12.2026: "copy the UI from BlueCat PatchWork, so it looks the
 // same, only with the addition of processing power, or whatever addition needs to be there because it's automated").
-// Left: the rack as PatchWork draws it (toolbar with power, knob, icon grid, preset display ◀ ▶ and I/O; the blue body
+// Left: the rack as PatchWork draws it (toolbar with power, knob, icon grid, preset display ◀ ▶ and I/O; the body (v10: black
+// and warm, no longer PatchWork's blue)
 // with IN and OUT meters on the sides and the slot rack in the middle: per slot power, number, editor; empty "+" slots;
 // the status bar). Right: what automation adds (processing power and progress, A/B in numbers, loudness and true peak,
 // the parameter table of the selected slot with who set each value, the live event log, the installed plugins).
 // Everything is drawn here; no artwork is taken from PatchWork.
 import SwiftUI
 
-enum PW {   // the PatchWork-like palette
-    static let toolbar = LinearGradient(colors: [Color(red: 0.17, green: 0.19, blue: 0.22), Color(red: 0.10, green: 0.11, blue: 0.13)], startPoint: .top, endPoint: .bottom)
-    static let button = Color(red: 0.19, green: 0.22, blue: 0.26)
-    static let buttonEdge = Color.black.opacity(0.6)
-    static let cyan = Color(red: 0.20, green: 0.70, blue: 1.0)
-    static let cyanDim = Color(red: 0.16, green: 0.42, blue: 0.60)
-    static let body = LinearGradient(colors: [Color(red: 0.02, green: 0.36, blue: 0.56), Color(red: 0.01, green: 0.27, blue: 0.43)], startPoint: .top, endPoint: .bottom)
-    static let rack = Color(red: 0.03, green: 0.13, blue: 0.19)
-    static let rackEdge = Color(red: 0.08, green: 0.25, blue: 0.35)
-    static let slot = Color(red: 0.04, green: 0.17, blue: 0.24)
-    static let slotHead = Color(red: 0.07, green: 0.23, blue: 0.31)
-    static let empty = Color(red: 0.05, green: 0.15, blue: 0.21)
-    static let display = Color(red: 0.06, green: 0.07, blue: 0.08)
-    static let status = Color(red: 0.12, green: 0.13, blue: 0.15)
-    static let text = Color.white.opacity(0.88)
-    static let dim = Color.white.opacity(0.45)
-    static let panel = Color(red: 0.09, green: 0.10, blue: 0.12)
-    static let green = Color(red: 0.35, green: 0.85, blue: 0.45)
-    static let amber = Color(red: 0.98, green: 0.74, blue: 0.25)
-    static let red = Color(red: 0.95, green: 0.33, blue: 0.33)
+enum PW {   // the PatchWork-like layout, v10 in the house warm palette (Warm, from the Lessons kit; warm-palette.md)
+    // Marko, 14.12.2026: "make everything in orange color, not blue. I want warm palettes to relax my eyes." and "the background
+    // should be pure black". Until v9 this was PatchWork's blue body with cyan; now black, warm surfaces, orange.
+    static let toolbar = LinearGradient(colors: [Warm.raised, Warm.surface], startPoint: .top, endPoint: .bottom)
+    static let button = Warm.raised
+    static let buttonEdge = Warm.line
+    static let cyan = Warm.orange              // the name stays (every call site): the primary accent, now orange
+    static let cyanDim = Warm.hex(0x8a6a4a)    // a bypassed slot's name, the flow caps
+    static let second = Warm.rose              // the second accent: selected slot, open editor, MANUAL values
+    static let body = LinearGradient(colors: [Warm.surface, Warm.bg], startPoint: .top, endPoint: .bottom)
+    static let rack = Warm.bg
+    static let rackEdge = Warm.line
+    static let slot = Warm.surface
+    static let slotHead = Warm.raised
+    static let empty = Warm.hex(0x14110e)
+    static let display = Warm.bg
+    static let status = Warm.surface
+    static let text = Warm.ink
+    static let dim = Warm.muted
+    static let panel = Warm.bg
+    static let card = Warm.surface
+    static let green = Warm.ok
+    static let amber = Warm.amber
+    static let red = Warm.bad
+}
+
+/// a card on the black page: the surface with a hairline border (Workers' look)
+extension View {
+    func warmCard() -> some View {
+        self.padding(8).background(RoundedRectangle(cornerRadius: 8).fill(PW.card))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(PW.rackEdge, lineWidth: 1))
+    }
+}
+
+/// a filter field with an orange focus ring (the system one is blue)
+struct WarmField: View {
+    let placeholder: String
+    @Binding var text: String
+    @FocusState private var focused: Bool
+    var body: some View {
+        TextField(placeholder, text: $text)
+            .textFieldStyle(.plain).font(ui(11)).focused($focused)
+            .padding(.horizontal, 7).frame(height: 22)
+            .background(RoundedRectangle(cornerRadius: 5).fill(Warm.bg))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(focused ? PW.cyan : PW.rackEdge, lineWidth: focused ? 1.5 : 1))
+    }
 }
 
 func mono(_ s: CGFloat, _ w: Font.Weight = .regular) -> Font { .system(size: s, weight: w, design: .monospaced) }
@@ -37,20 +64,75 @@ struct HostView: View {
     @State private var tab = 0          // 0 events, 1 plugins
     @State private var picking = false
 
+    @State private var pane = 0         // narrow window: 0 the rack, 1 what automation adds
+
+    /// v10 (Marko, 14.12.2026: "Please fix the narrow window"): wide = the rack and the automation side by side; below 1000
+    /// points one of them at a time (RACK | AUTOMATION at the top, LESSONS always beside it). Nothing is cut off down to 520.
+    static let wide: CGFloat = 1000
+
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                Color.clear.frame(height: 28)             // the window's own buttons sit here (no second title)
-                toolbar
-                rackBody
-                statusBar
+        GeometryReader { g in
+            if g.size.width >= HostView.wide {
+                HStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 28)             // the window's own buttons sit here (no second title)
+                        rackColumn
+                    }
+                    .frame(width: min(650, max(480, g.size.width * 0.5)))
+                    automation(lessons: true)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    narrowHead
+                    if pane == 0 { rackColumn } else { automation(lessons: false) }
+                }
             }
-            .frame(width: 650)
-            automation
         }
         .background(Color.black)
         .foregroundColor(PW.text)
+        .tint(PW.cyan)
         .sheet(isPresented: $picking) { picker }
+    }
+
+    var rackColumn: some View {
+        VStack(spacing: 0) {
+            toolbar
+            rackBody
+            statusBar
+        }
+    }
+
+    var narrowHead: some View {
+        HStack(spacing: 8) {
+            Color.clear.frame(width: 72, height: 1)               // the window's own buttons
+            HStack(spacing: 0) {
+                ForEach(Array(["RACK", "AUTOMATION"].enumerated()), id: \.offset) { i, t in
+                    Text(t).font(mono(10, .bold)).tracking(1)
+                        .foregroundColor(pane == i ? Warm.onAccent : PW.dim)
+                        .padding(.horizontal, 10).frame(height: 20)
+                        .background(pane == i ? PW.cyan : Color.clear)
+                        .contentShape(Rectangle())
+                        .onTapGesture { pane = i }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(PW.rackEdge))
+            Spacer(minLength: 4)
+            lessonsButton
+        }
+        .padding(.trailing, 10).frame(height: 30)
+    }
+
+    var lessonsButton: some View {
+        Button(action: { Lessons.open() }) {
+            HStack(spacing: 5) {
+                Image(systemName: "book.closed").font(ui(10, .semibold))
+                Text("LESSONS").font(mono(10, .bold))
+            }
+            .foregroundColor(PW.cyan).padding(.horizontal, 8).frame(height: 20)
+            .background(PW.button).cornerRadius(4).overlay(RoundedRectangle(cornerRadius: 4).stroke(PW.buttonEdge))
+            .fixedSize()
+        }.buttonStyle(.plain).help("Lessons: one page at a time, concepts from the books, read aloud on request (⌘L)")
     }
 
     // ================= PatchWork: toolbar
@@ -114,7 +196,7 @@ struct HostView: View {
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 5).frame(maxWidth: .infinity)
-        .background(PW.display).cornerRadius(4).overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.white.opacity(0.06)))
+        .background(PW.display).cornerRadius(4).overlay(RoundedRectangle(cornerRadius: 4).stroke(PW.rackEdge))
     }
 
     // ================= PatchWork: blue body with meters and the rack
@@ -182,12 +264,12 @@ struct HostView: View {
                 Text("\(i + 1)").font(ui(11, .semibold)).foregroundColor(PW.cyan).frame(maxWidth: .infinity)
                 Divider().frame(height: 14)
                 Button(action: { model.select(s) }) {
-                    Image(systemName: "slider.horizontal.3").font(ui(10)).foregroundColor(sel ? PW.amber : PW.cyan).frame(maxWidth: .infinity)
+                    Image(systemName: "slider.horizontal.3").font(ui(10)).foregroundColor(sel ? PW.second : PW.cyan).frame(maxWidth: .infinity)
                 }.buttonStyle(.plain).help("the parameter table: values and who set them")
                 Divider().frame(height: 14)
                 Button(action: { model.editor(s) }) {
                     Image(systemName: s.editorOpen ? "macwindow.badge.plus" : "macwindow").font(ui(11))
-                        .foregroundColor(s.editorOpen ? PW.amber : PW.cyan).frame(maxWidth: .infinity)
+                        .foregroundColor(s.editorOpen ? PW.second : PW.cyan).frame(maxWidth: .infinity)
                 }.buttonStyle(.plain).help(s.editorOpen ? "its window is open: click to close it (your changes come back as manual)"
                                                       : "open the plugin's own window with the values set by Python")
                 Divider().frame(height: 14)
@@ -202,7 +284,7 @@ struct HostView: View {
                     Text("\(s.changed.count) set" + (manual > 0 ? " · \(manual) by hand" : "") + (s.latency > 0 ? " · \(String(format: "%.1f", Double(s.latency) / 48)) ms" : ""))
                         .font(ui(9)).foregroundColor(PW.dim)
                     if s.passthrough {
-                        Text("PASSES THROUGH UNCHANGED").font(ui(8, .bold)).foregroundColor(.black)
+                        Text("PASSES THROUGH UNCHANGED").font(ui(8, .bold)).foregroundColor(Warm.onAccent)
                             .padding(.horizontal, 5).padding(.vertical, 1).background(PW.amber).cornerRadius(2)
                             .help("its settings change nothing: not activated, or activated after the host loaded it. Click to restart the host.")
                             .onTapGesture { model.restartHost() }
@@ -212,7 +294,7 @@ struct HostView: View {
             }.buttonStyle(.plain)
         }
         .background(sel ? PW.slot.opacity(0.6) : PW.slot)
-        .overlay(Rectangle().stroke(sel ? PW.amber.opacity(0.7) : Color.clear, lineWidth: 1))
+        .overlay(Rectangle().stroke(sel ? PW.second.opacity(0.8) : Color.clear, lineWidth: 1))
     }
 
     var statusBar: some View {
@@ -229,20 +311,11 @@ struct HostView: View {
     }
 
     // ================= what automation adds
-    var automation: some View {
+    func automation(lessons: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {                                      // v6: the Lessons window (kit lessons-window)
-                Spacer()
-                Button(action: { Lessons.open() }) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "book.closed").font(ui(10, .semibold))
-                        Text("LESSONS").font(mono(10, .bold))
-                    }
-                    .foregroundColor(PW.cyan).padding(.horizontal, 8).frame(height: 20)
-                    .background(PW.button).cornerRadius(3).overlay(RoundedRectangle(cornerRadius: 3).stroke(PW.buttonEdge))
-                }.buttonStyle(.plain).help("Lessons: one page at a time, concepts from the books, read aloud on request (⌘L)")
+            if lessons {                                  // v6: the Lessons window (kit lessons-window)
+                HStack { Spacer(); lessonsButton }.frame(height: 20)
             }
-            .frame(height: 20)
             processing
             abPanel
             paramTable
@@ -252,7 +325,7 @@ struct HostView: View {
                     Text("PLUGINS (\(model.plugins.count))").tag(1)
                 }.pickerStyle(.segmented).frame(width: 240)
                 Spacer()
-                if tab == 1 { TextField("filter", text: $model.filter).textFieldStyle(.roundedBorder).frame(width: 150) }
+                if tab == 1 { WarmField(placeholder: "filter", text: $model.filter).frame(width: 150) }
             }
             if tab == 0 { eventLog } else { pluginList }
         }
@@ -263,7 +336,7 @@ struct HostView: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("PROCESSING").font(mono(10, .bold)).foregroundColor(PW.dim)
-                Text(model.job.input).font(mono(11, .semibold)).lineLimit(1)
+                Text(model.job.input).font(mono(11, .semibold)).lineLimit(1).truncationMode(.middle)
                 Spacer()
                 Text(model.job.state.isEmpty ? "IDLE" : model.job.state.uppercased()).font(mono(10, .bold))
                     .foregroundColor(model.job.state == "running" ? PW.amber : model.job.state == "failed" ? PW.red : PW.green)
@@ -275,7 +348,7 @@ struct HostView: View {
                 Text(model.job.chain.joined(separator: " → ")).lineLimit(1)
             }.font(mono(10)).foregroundColor(PW.dim)
         }
-        .padding(8).background(Color.white.opacity(0.03)).cornerRadius(6)
+        .warmCard()
     }
 
     var abPanel: some View {
@@ -304,7 +377,7 @@ struct HostView: View {
                 LTASView(a: b.ltas, b: a.ltas).frame(maxWidth: .infinity).frame(height: 62)
             }
         }
-        .padding(8).background(Color.white.opacity(0.03)).cornerRadius(6)
+        .warmCard()
     }
 
     var paramTable: some View {
@@ -312,19 +385,20 @@ struct HostView: View {
             HStack {
                 Text("PARAMETERS").font(mono(10, .bold)).foregroundColor(PW.dim)
                 Text(model.selected == nil ? "select a slot (its middle or ⚙︎ icon)" : model.paramsOf).font(mono(11, .semibold))
-                Spacer()
-                Text("set by: API / MANUAL / default").font(mono(9)).foregroundColor(PW.dim)
+                    .lineLimit(1).truncationMode(.middle).layoutPriority(-1)
+                Spacer(minLength: 4)
+                Text("set by: API / MANUAL / default").font(mono(9)).foregroundColor(PW.dim).fixedSize()
             }
             if !model.params.isEmpty {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 1) {
                         ForEach(model.params) { p in
                             HStack(spacing: 8) {
-                                Text(p.name).font(mono(10)).frame(width: 220, alignment: .leading).lineLimit(1)
+                                Text(p.name).font(mono(10)).frame(minWidth: 110, maxWidth: 220, alignment: .leading).lineLimit(1)
                                 Text(p.value).font(mono(10, .semibold)).frame(width: 90, alignment: .trailing)
                                 Text(p.units).font(mono(10)).foregroundColor(PW.dim).frame(width: 30, alignment: .leading)
                                 Text(p.source.uppercased()).font(mono(9, .bold))
-                                    .foregroundColor(p.source == "manual" ? PW.amber : p.source == "api" ? PW.cyan : PW.dim)
+                                    .foregroundColor(p.source == "manual" ? PW.second : p.source == "api" ? PW.cyan : PW.dim)
                                 Spacer(minLength: 0)
                             }
                         }
@@ -332,7 +406,7 @@ struct HostView: View {
                 }.frame(height: 110)
             }
         }
-        .padding(8).background(Color.white.opacity(0.03)).cornerRadius(6)
+        .warmCard()
     }
 
     var eventLog: some View {
@@ -355,8 +429,8 @@ struct HostView: View {
         if t.contains("failed") || t.contains("refused") { return PW.red }
         if t.hasPrefix("job") { return PW.amber }
         if t.hasPrefix("param") { return PW.cyan }
-        if t.hasPrefix("editor") { return PW.amber }
-        if t.hasPrefix("plugin") || t.hasPrefix("preset") { return PW.green }
+        if t.hasPrefix("editor") { return PW.second }
+        if t.hasPrefix("plugin") || t.hasPrefix("preset") { return Warm.gold }
         return PW.dim
     }
 
@@ -390,7 +464,7 @@ struct HostView: View {
             HStack {
                 Text("Open a plugin into the chain").font(ui(14, .semibold))
                 Spacer()
-                TextField("filter", text: $model.filter).textFieldStyle(.roundedBorder).frame(width: 180)
+                WarmField(placeholder: "filter", text: $model.filter).frame(width: 180)
                 Button("Done") { picking = false }
             }
             ScrollView {
@@ -402,7 +476,7 @@ struct HostView: View {
                 }
             }
         }
-        .padding(14).frame(width: 560, height: 480).background(PW.panel).foregroundColor(PW.text)
+        .padding(14).frame(width: 560, height: 480).background(PW.panel).foregroundColor(PW.text).tint(PW.cyan)
     }
 }
 
@@ -416,7 +490,7 @@ struct Knob: View {
                 Circle().fill(PW.button).overlay(Circle().stroke(Color.black.opacity(0.7)))
                 Circle().trim(from: 0, to: 0.75 * value).rotation(.degrees(135))
                     .stroke(PW.cyan, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).padding(2)
-                Rectangle().fill(Color.white.opacity(0.85)).frame(width: 2, height: r * 0.55)
+                Rectangle().fill(PW.text).frame(width: 2, height: r * 0.55)
                     .offset(y: -r * 0.3).rotationEffect(.degrees(-135 + 270 * value))
             }
         }
@@ -492,11 +566,11 @@ struct LoudnessBar: View { // output loudness against -16 LUFS / -14 LUFS marks 
                 Text("-16").font(mono(7)).foregroundColor(PW.dim).offset(x: 1, y: y(-16) - 9)
             }
         }
-        .cornerRadius(2).help("cyan: integrated loudness of B; bar: true peak; line: -16 LUFS")
+        .cornerRadius(2).help("orange: integrated loudness of B; bar: true peak; line: -16 LUFS")
     }
 }
 
-struct LTASView: View {    // A grey, B cyan: the spectrum shape (1/3 octave, normalised) before and after
+struct LTASView: View {    // A grey, B orange: the spectrum shape (1/3 octave, normalised) before and after
     let a: [(Int, Double)]
     let b: [(Int, Double)]
     var body: some View {

@@ -83,6 +83,7 @@ struct HostView: View {
                 }
             } else {
                 VStack(spacing: 0) {
+                    Color.clear.frame(height: 28)                     // the window's own buttons sit here
                     narrowHead
                     if pane == 0 { rackColumn } else { automation(lessons: false) }
                 }
@@ -104,15 +105,15 @@ struct HostView: View {
 
     var narrowHead: some View {
         HStack(spacing: 8) {
-            Color.clear.frame(width: 72, height: 1)               // the window's own buttons
             HStack(spacing: 0) {
                 ForEach(Array(["RACK", "AUTOMATION"].enumerated()), id: \.offset) { i, t in
-                    Text(t).font(mono(10, .bold)).tracking(1)
-                        .foregroundColor(pane == i ? Warm.onAccent : PW.dim)
-                        .padding(.horizontal, 10).frame(height: 20)
-                        .background(pane == i ? PW.cyan : Color.clear)
-                        .contentShape(Rectangle())
-                        .onTapGesture { pane = i }
+                    Button(action: { pane = i }) {
+                        Text(t).font(mono(10, .bold)).tracking(1)
+                            .foregroundColor(pane == i ? Warm.onAccent : PW.dim)
+                            .padding(.horizontal, 10).frame(height: 22)
+                            .background(pane == i ? PW.cyan : Color.clear)
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain).focusable(false)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -120,7 +121,7 @@ struct HostView: View {
             Spacer(minLength: 4)
             lessonsButton
         }
-        .padding(.trailing, 10).frame(height: 30)
+        .padding(.horizontal, 10).frame(height: 32).background(Warm.surface)
     }
 
     var lessonsButton: some View {

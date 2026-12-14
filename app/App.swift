@@ -6,7 +6,7 @@
 import AppKit
 import SwiftUI
 
-let VERSION = 12
+let VERSION = 13
 let APP_NAME = "Audio Plugin Host (Mantra)"
 
 @main
@@ -41,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         w.titlebarAppearsTransparent = true
         w.isMovableByWindowBackground = true
         w.minSize = NSSize(width: 520, height: 640)          // v10: narrow works (rack | automation take turns below 1000)
-        w.backgroundColor = Warm.nsBg
+        w.backgroundColor = Illusion.nsBg
         w.contentView = NSHostingView(rootView: HostView(model: model))
         w.delegate = self
         w.center()
@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // v6 (Marko, 14.12.2026): the Lessons window, kit MANTRA_MANIFEST/kits/lessons-window; the cards stay in the private
         // clone SOURCE_OF_TRUTH_BOOKS_PRIVATE and are read at runtime, never bundled.
         Lessons.setup(appId: "audio-plugin-host", appName: APP_NAME, supportName: APP_NAME,
-                      theme: LessonsTheme())                 // v10: the kit's house palette (warm-palette.md)
+                      theme: .illusion)                      // v13: an audio app (audio-design-language.md)
         installMenu()
         model.start()
         Updater.checkAtStart()

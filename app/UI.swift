@@ -8,41 +8,41 @@
 // Everything is drawn here; no artwork is taken from PatchWork.
 import SwiftUI
 
-enum PW {   // the PatchWork-like layout, v10 in the house warm palette (Warm, from the Lessons kit; warm-palette.md)
-    // Marko, 14.12.2026: "make everything in orange color, not blue. I want warm palettes to relax my eyes." and "the background
-    // should be pure black". Until v9 this was PatchWork's blue body with cyan; now black, warm surfaces, orange.
-    static let toolbar = LinearGradient(colors: [Warm.raised, Warm.surface], startPoint: .top, endPoint: .bottom)
-    static let button = Warm.raised
-    static let buttonEdge = Warm.line
-    static let cyan = Warm.orange              // the name stays (every call site): the primary accent, now orange
-    static let cyanDim = Warm.hex(0x8a6a4a)    // a bypassed slot's name, the flow caps
-    static let second = Warm.rose              // the second accent: selected slot, open editor, MANUAL values
-    static let body = LinearGradient(colors: [Warm.surface, Warm.bg], startPoint: .top, endPoint: .bottom)
-    static let rack = Warm.bg
-    static let rackEdge = Warm.line
-    static let slot = Warm.surface
-    static let slotHead = Warm.raised
-    static let empty = Warm.hex(0x14110e)
-    static let display = Warm.bg
-    static let status = Warm.surface
-    static let text = Warm.ink
-    static let dim = Warm.muted
-    static let panel = Warm.bg
-    static let card = Warm.surface
-    static let green = Warm.ok
-    static let amber = Warm.amber
-    static let red = Warm.bad
+enum PW {   // the PatchWork-like layout, v13 in the LiquidSonics Illusion palette (Illusion, from the Lessons kit)
+    // Marko, 14.12.2026: "Anything audio is skipping my rule about orange and black background things. Make it look like a
+    // liquid sound or Illusion company product." (audio-design-language.md). v10-v12 were warm (orange on black).
+    static let toolbar = LinearGradient(colors: [Illusion.section, Warm.hex(0x1a1e2a)], startPoint: .top, endPoint: .bottom)
+    static let button = Illusion.raised
+    static let buttonEdge = Illusion.line
+    static let cyan = Illusion.blue            // the name stays (every call site): the accent, Illusion's bright blue
+    static let cyanDim = Illusion.blueDim      // a bypassed slot's name, the flow caps
+    static let second = Illusion.violet        // the second accent: selected slot, open editor, MANUAL values
+    static let body = Illusion.panelGradient
+    static let rack = Illusion.well
+    static let rackEdge = Illusion.line
+    static let slot = Illusion.panel
+    static let slotHead = Illusion.section
+    static let empty = Warm.hex(0x171b27)
+    static let display = Illusion.well
+    static let status = Illusion.section
+    static let text = Illusion.text
+    static let dim = Illusion.muted
+    static let panel = Illusion.bg
+    static let card = Illusion.panel
+    static let green = Illusion.ok
+    static let amber = Illusion.amber
+    static let red = Illusion.bad
 }
 
-/// a card on the black page: the surface with a hairline border (Workers' look)
+/// a card: a section shape on the page with a hairline border (LiquidSonics sections)
 extension View {
-    func warmCard() -> some View {
+    func sectionCard() -> some View {
         self.padding(8).background(RoundedRectangle(cornerRadius: 8).fill(PW.card))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(PW.rackEdge, lineWidth: 1))
     }
 }
 
-/// a filter field with an orange focus ring (the system one is blue)
+/// a filter field with its own focus ring in the accent
 struct WarmField: View {
     let placeholder: String
     @Binding var text: String
@@ -51,7 +51,7 @@ struct WarmField: View {
         TextField(placeholder, text: $text)
             .textFieldStyle(.plain).font(ui(11)).focused($focused)
             .padding(.horizontal, 7).frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: 5).fill(Warm.bg))
+            .background(RoundedRectangle(cornerRadius: 5).fill(Illusion.well))
             .overlay(RoundedRectangle(cornerRadius: 5).stroke(focused ? PW.cyan : PW.rackEdge, lineWidth: focused ? 1.5 : 1))
     }
 }
@@ -89,7 +89,7 @@ struct HostView: View {
                 }
             }
         }
-        .background(Color.black)
+        .background(Illusion.bg)
         .foregroundColor(PW.text)
         .tint(PW.cyan)
         .sheet(isPresented: $picking) { picker }
@@ -109,7 +109,7 @@ struct HostView: View {
                 ForEach(Array(["RACK", "AUTOMATION"].enumerated()), id: \.offset) { i, t in
                     Button(action: { pane = i }) {
                         Text(t).font(mono(10, .bold)).tracking(1)
-                            .foregroundColor(pane == i ? Warm.onAccent : PW.dim)
+                            .foregroundColor(pane == i ? Illusion.onAccent : PW.dim)
                             .padding(.horizontal, 10).frame(height: 22)
                             .background(pane == i ? PW.cyan : Color.clear)
                             .contentShape(Rectangle())
@@ -121,7 +121,7 @@ struct HostView: View {
             Spacer(minLength: 4)
             lessonsButton
         }
-        .padding(.horizontal, 10).frame(height: 32).background(Warm.surface)
+        .padding(.horizontal, 10).frame(height: 32).background(Illusion.section)
     }
 
     var lessonsButton: some View {
@@ -285,7 +285,7 @@ struct HostView: View {
                     Text("\(s.changed.count) set" + (manual > 0 ? " · \(manual) by hand" : "") + (s.latency > 0 ? " · \(String(format: "%.1f", Double(s.latency) / 48)) ms" : ""))
                         .font(ui(9)).foregroundColor(PW.dim)
                     if s.passthrough {
-                        Text("PASSES THROUGH UNCHANGED").font(ui(8, .bold)).foregroundColor(Warm.onAccent)
+                        Text("PASSES THROUGH UNCHANGED").font(ui(8, .bold)).foregroundColor(Illusion.onAccent)
                             .padding(.horizontal, 5).padding(.vertical, 1).background(PW.amber).cornerRadius(2)
                             .help("its settings change nothing: not activated, or activated after the host loaded it. Click to restart the host.")
                             .onTapGesture { model.restartHost() }
@@ -349,7 +349,7 @@ struct HostView: View {
                 Text(model.job.chain.joined(separator: " → ")).lineLimit(1)
             }.font(mono(10)).foregroundColor(PW.dim)
         }
-        .warmCard()
+        .sectionCard()
     }
 
     var abPanel: some View {
@@ -378,7 +378,7 @@ struct HostView: View {
                 LTASView(a: b.ltas, b: a.ltas).frame(maxWidth: .infinity).frame(height: 62)
             }
         }
-        .warmCard()
+        .sectionCard()
     }
 
     var paramTable: some View {
@@ -407,7 +407,7 @@ struct HostView: View {
                 }.frame(height: 110)
             }
         }
-        .warmCard()
+        .sectionCard()
     }
 
     var eventLog: some View {
@@ -431,7 +431,7 @@ struct HostView: View {
         if t.hasPrefix("job") { return PW.amber }
         if t.hasPrefix("param") { return PW.cyan }
         if t.hasPrefix("editor") { return PW.second }
-        if t.hasPrefix("plugin") || t.hasPrefix("preset") { return Warm.gold }
+        if t.hasPrefix("plugin") || t.hasPrefix("preset") { return Illusion.blueLight }
         return PW.dim
     }
 
@@ -543,7 +543,7 @@ struct SideMeter: View {   // the vertical IN / OUT meters of the rack's sides
             let f = max(0, min(1, (db + 60) / 60))
             ZStack(alignment: .bottom) {
                 Rectangle().fill(Color.black.opacity(0.65))
-                Rectangle().fill(LinearGradient(colors: [PW.green, PW.green, PW.amber, PW.red], startPoint: .bottom, endPoint: .top))
+                Rectangle().fill(LinearGradient(colors: [Illusion.blueDeep, Illusion.blue, Illusion.blue, Illusion.amber, Illusion.bad], startPoint: .bottom, endPoint: .top))
                     .mask(Rectangle().frame(height: g.size.height * f).frame(maxHeight: .infinity, alignment: .bottom))
                 VStack(spacing: 0) { ForEach(0..<20, id: \.self) { _ in Spacer(); Rectangle().fill(Color.black.opacity(0.5)).frame(height: 1) } }
             }
@@ -567,11 +567,11 @@ struct LoudnessBar: View { // output loudness against -16 LUFS / -14 LUFS marks 
                 Text("-16").font(mono(7)).foregroundColor(PW.dim).offset(x: 1, y: y(-16) - 9)
             }
         }
-        .cornerRadius(2).help("orange: integrated loudness of B; bar: true peak; line: -16 LUFS")
+        .cornerRadius(2).help("blue: integrated loudness of B; bar: true peak; line: -16 LUFS")
     }
 }
 
-struct LTASView: View {    // A grey, B orange: the spectrum shape (1/3 octave, normalised) before and after
+struct LTASView: View {    // A grey, B blue: the spectrum shape (1/3 octave, normalised) before and after
     let a: [(Int, Double)]
     let b: [(Int, Double)]
     var body: some View {
